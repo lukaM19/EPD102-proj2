@@ -18,7 +18,7 @@ METHODS = {
 
 
 class HomographyResult:
-    """Output of estimate_homography."""
+    """Output of estimate_homography / estimate_affine."""
 
     def __init__(self, H, inlier_mask, mean_error):
         self.H = H                      # 3x3 homography, or None on failure
@@ -60,6 +60,27 @@ def estimate_homography(src_pts, dst_pts, method="ransac", threshold=5.0,
     if H is None or mask is None:
         return failed
 
+    return _build_result(H, mask, src, dst)
+
+
+def estimate_affine(src_pts, dst_pts, threshold=5.0):
+    """Estimate a partial affine (rotation, scale, translation) with RANSAC.
+
+    Returns a HomographyResult with the affine matrix padded to 3x3.
+    """
+    src = np.asarray(src_pts, dtype=np.float32).reshape(-1, 2)
+    dst = np.asarray(dst_pts, dtype=np.float32).reshape(-1, 2)
+
+    A, mask = cv2.estimateAffinePartial2D(
+        src, dst, method=cv2.RANSAC, ransacReprojThreshold=threshold)
+    if A is None or mask is None:
+        return HomographyResult(None, np.zeros(len(src), dtype=bool), float("inf"))
+
+    return _build_result(np.vstack([A, [0, 0, 1]]), mask, src, dst)
+
+
+def _build_result(H, mask, src, dst):
+    """Wrap H and the OpenCV inlier mask, computing the mean inlier error."""
     mask = mask.ravel().astype(bool)
     if not mask.any():
         return HomographyResult(H, mask, float("inf"))
