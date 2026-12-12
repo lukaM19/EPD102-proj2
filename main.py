@@ -29,6 +29,7 @@ min_inliers = 6
 
 
 def main():
+    """Runs the pipeline. Returns {object number: (4, 2) corner x-y coordinates}."""
     # 1. LOAD AND PREPROCESS IMAGES
 
     training_img, query_img = load_images(folder, query_number)
@@ -105,6 +106,7 @@ def main():
 
     result_img = query_img.copy()
     detected = 0
+    detections = {}
     start = perf_counter()
 
     for i, (contour, box) in enumerate(zip(contours, object_boxes)):
@@ -113,6 +115,10 @@ def main():
         if new_corners is not None:
             draw_box(result_img, new_corners, i)
             detected += 1
+
+            # Bounding-box corners in the query image
+            detections[i + 1] = new_corners.reshape(-1, 2).astype(float)
+            print("Corners (x, y):", detections[i + 1].round(1).tolist())
 
     # 6. DISPLAY AND SAVE RESULTS
 
@@ -124,6 +130,12 @@ def main():
     print(f"Total pipeline time: {perf_counter() - start:.4f} s")
 
     show(experiment, result_img)
+
+    # 7. PLOT PERFORMANCE GRAPHS
+
+    plot_results(locator.results)
+
+    return detections
 
 
 if __name__ == "__main__":
