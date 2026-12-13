@@ -15,7 +15,7 @@ def create_detector(detector_name):
         norm = cv2.NORM_HAMMING
 
     elif detector_name == "AKAZE":
-        detector = cv2.AKAZE_create(threshold=0.0005)
+        detector = cv2.AKAZE.create(threshold=0.0005)
         norm = cv2.NORM_HAMMING
 
     else:
